@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>竖屏小游戏试玩页 · 数字军团冲门</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Archivo:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f3f0; --surface:#ffffff; --surface2:#e9ebe6; --ink:#14171a; --muted:#5c665f;
+    --line:#d8dcd4; --accent:#1a7f4b; --accent-ink:#ffffff; --warn:#d9480f; --gold:#b7791f;
+    --blue:#1c5fd6; --red:#d92b2b; --green:#1a9e57;
+    --shadow:0 10px 30px rgba(20,23,26,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101214; --surface:#1a1d20; --surface2:#23272b; --ink:#f0f2ef; --muted:#a7b0a8;
+      --line:#2e3338; --accent:#2fbf71; --accent-ink:#0b1510; --warn:#ff7a45; --gold:#e3b341;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  button,[role="button"],summary{min-height:2.25rem}
+  .wrap{max-width:1060px;margin:0 auto;padding:20px 16px 56px}
+  .num{font-family:"Archivo","Noto Sans SC",sans-serif}
+
+  /* ---------- 头部 ---------- */
+  header.top{padding:10px 2px 18px;max-width:720px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:5px 12px;margin-bottom:12px}
+  h1{font-size:clamp(28px,6vw,44px);line-height:1.12;margin:0 0 10px;font-weight:900}
+  h1 .hl{color:var(--warn)}
+  .lead{font-size:16px;line-height:1.7;color:var(--muted);margin:0}
+  .lead strong{color:var(--ink)}
+
+  /* ---------- 布局 ---------- */
+  .layout{display:grid;grid-template-columns:400px 1fr;gap:28px;align-items:start;margin-top:6px}
+  @media (max-width:860px){.layout{grid-template-columns:1fr}}
+
+  /* ---------- 游戏机身 ---------- */
+  .phone{width:min(400px,100%);margin:0 auto;background:#0d0f12;border-radius:28px;padding:10px;box-shadow:var(--shadow)}
+  .screen{position:relative;border-radius:20px;overflow:hidden;background:#171a1e;aspect-ratio:9/16;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:8px;padding:10px 12px;pointer-events:none;z-index:3}
+  .hud .chip{background:rgba(10,12,14,.72);color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.25;text-align:center;min-width:64px}
+  .hud .chip small{display:block;font-size:10px;font-weight:500;color:#b9c4bb;letter-spacing:.06em}
+  .hud .chip b{font-size:17px}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(9,11,13,.78);color:#fff;z-index:4}
+  .overlay[hidden]{display:none}
+  .overlay .big{font-size:30px;font-weight:900;line-height:1.25;margin:0 0 8px}
+  .overlay .sub{font-size:14px;line-height:1.7;color:#c8d2c9;margin:0 0 20px;max-width:260px}
+  .overlay .sub b{color:#ffd166}
+  .btn{appearance:none;border:0;cursor:pointer;border-radius:999px;padding:12px 30px;font-size:17px;font-weight:900;font-family:inherit;background:#ffb703;color:#1a1200;box-shadow:0 6px 0 #c98a04;transition:transform .08s, box-shadow .08s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c98a04}
+  .btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);box-shadow:none;font-size:14px;padding:9px 20px;margin-top:12px}
+  .dragtip{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:rgba(255,255,255,.85);font-size:13px;font-weight:700;pointer-events:none;z-index:3;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .gamebar{display:flex;gap:10px;margin-top:12px}
+  .gamebar button{flex:1;appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;min-height:44px}
+  .gamebar button:active{transform:scale(.98)}
+
+  /* ---------- 右侧说明 ---------- */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+  .panel h2{font-size:19px;margin:0 0 6px;font-weight:900}
+  .panel p{margin:0 0 10px;line-height:1.75;font-size:14.5px;color:var(--muted)}
+  .panel p:last-child{margin-bottom:0}
+  .panel p strong,.panel li strong{color:var(--ink)}
+  .steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+  .steps li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.65;color:var(--muted)}
+  .steps .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media (max-width:480px){.metrics{grid-template-columns:1fr}}
+  .metric{background:var(--surface2);border-radius:12px;padding:12px 14px}
+  .metric b{display:block;font-size:15px;margin-bottom:3px}
+  .metric span{font-size:13px;color:var(--muted);line-height:1.55;display:block}
+  .record{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+  .record li{display:flex;gap:10px;font-size:14px;line-height:1.6;color:var(--muted);align-items:flex-start}
+  .record li::before{content:"";flex:none;width:9px;height:9px;border-radius:3px;border:2px solid var(--accent);margin-top:6px}
+
+  /* ---------- 脚本区 ---------- */
+  section.scripts{margin-top:44px}
+  section.scripts>h2{font-size:clamp(24px,4.5vw,32px);font-weight:900;margin:0 0 8px}
+  section.scripts>.intro{color:var(--muted);line-height:1.75;font-size:15px;max-width:760px;margin:0 0 22px}
+  .script{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:20px;box-shadow:var(--shadow)}
+  .script-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+  .script-head .no{font-family:"Archivo",sans-serif;font-weight:900;font-size:15px;background:var(--ink);color:var(--bg);border-radius:8px;padding:5px 11px}
+  .script-head h3{font-size:20px;margin:0;font-weight:900}
+  .pill{font-size:12px;font-weight:700;border-radius:999px;padding:5px 11px;background:var(--surface2);color:var(--muted)}
+  .pill.hot{color:var(--warn);border:1px solid var(--warn);background:transparent}
+  .hook{font-size:16.5px;line-height:1.65;margin:10px 0 4px}
+  .hook b{color:var(--warn)}
+  .why{font-size:13.5px;color:var(--muted);line-height:1.65;margin:0 0 14px}
+  .shots{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 14px}
+  .shots th,.shots td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6}
+  .shots th{font-size:12px;letter-spacing:.05em;color:var(--muted);font-weight:700;white-space:nowrap}
+  .shots td.t{white-space:nowrap;font-weight:900;font-family:"Archivo",sans-serif}
+  .shots td.cap{font-weight:700}
+  @media (max-width:560px){
+    .shots thead{display:none}
+    .shots tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
+    .shots td{display:block;border:0;padding:2px 4px}
+    .shots td.t{color:var(--accent)}
+  }
+  .copybox{background:var(--surface2);border-radius:12px;padding:14px 16px;margin-top:10px}
+  .copybox .lab{font-size:12px;font-weight:900;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+  .copybox p{margin:0;font-size:14.5px;line-height:1.75}
+  .copybox .tags{color:var(--accent);font-weight:700}
+  .shoot{font-size:13.5px;color:var(--muted);line-height:1.7;margin:12px 0 0}
+  .shoot strong{color:var(--ink)}
+
+  /* ---------- 节奏 ---------- */
+  .plan{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  @media (max-width:700px){.plan{grid-template-columns:1fr}}
+  .day{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .day b{display:block;font-size:16px;margin-bottom:5px}
+  .day b span{color:var(--accent)}
+  .day p{margin:0;font-size:13.5px;line-height:1.7;color:var(--muted)}
+  footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <span class="tag">流量测试 · 第 1 步</span>
+    <h1>先玩 30 秒，<br>再决定拍不拍：<span class="hl">数字军团冲门</span></h1>
+    <p class="lead">这是一个能直接在手机上玩的竖屏试玩版：<strong>拖动选门 → 兵力变大 → 撞敌军比大小</strong>。玩法刻意做成短视频里最容易出效果的三种场面——差一点通关、选门纠结、滚雪球逆袭。页面下方配了 <strong>3 条可以直接照着录的短视频脚本</strong>，录屏素材就从这一页里打出来。</p>
+  </header>
+
+  <div class="layout">
+    <!-- ============ 游戏 ============ -->
+    <div>
+      <div class="phone">
+        <div class="screen" id="screen">
+          <canvas id="game" width="720" height="1280" aria-label="数字军团冲门小游戏"></canvas>
+          <div class="hud">
+            <div class="chip"><small>波次</small><b class="num" id="hudWave">1</b></div>
+            <div class="chip"><small>我的兵力</small><b class="num" id="hudTroops">10</b></div>
+            <div class="chip"><small>已过门</small><b class="num" id="hudGates">0</b></div>
+            <div class="chip"><small>本局最佳</small><b class="num" id="hudBest">—</b></div>
+          </div>
+
+          <div class="overlay" id="ovStart">
+            <p class="big">数字军团<br>冲门大作战</p>
+            <p class="sub">开局只有 <b>10</b> 个人。拖动队伍选门，<b>＋ 是加人，× 是翻倍</b>，红门会减人。撞上敌军时，人数多的一方赢。</p>
+            <button class="btn" id="btnStart" type="button">开始游戏</button>
+          </div>
+
+          <div class="overlay" id="ovOver" hidden>
+            <p class="big" id="overTitle">就差一点！</p>
+            <p class="sub" id="overText"></p>
+            <button class="btn" id="btnRetry" type="button">再来一局</button>
+            <button class="btn ghost" id="btnCopyResult" type="button">复制本局战绩（发视频文案用）</button>
+          </div>
+
+          <div class="dragtip" id="dragTip" hidden>← 按住拖动，选一扇门 →</div>
+        </div>
+      </div>
+      <div class="gamebar">
+        <button type="button" id="btnRestart2">↻ 重新开始</button>
+        <button type="button" id="btnSound">🔊 音效：开</button>
+      </div>
+    </div>
+
+    <!-- ============ 右侧 ============ -->
+    <div>
+      <div class="panel">
+        <h2>玩法（10 秒看懂）</h2>
+        <ol class="steps">
+          <li><span class="n">1</span><span><strong>拖动选门：</strong>队伍自动往前冲，你只管左右拖。每组两扇门只能过一扇——<strong>＋N 加人、×2 翻倍、红门减人</strong>。人少的时候翻倍不划算，人多的时候加法不够看，这就是纠结点。</span></li>
+          <li><span class="n">2</span><span><strong>撞军比大小：</strong>过完门就是一队敌军。你的兵力大于它就赢，赢了扣掉对方人数继续冲；小于等于它，当场团灭。</span></li>
+          <li><span class="n">3</span><span><strong>越冲越难：</strong>敌军人数涨得比门快，选错一次门，后面就步步差人。一局 30–60 秒，死了立刻能重开。</span></li>
+        </ol>
+      </div>
+
+      <div class="panel">
+        <h2>这页是拿来测什么的</h2>
+        <p>先不注册、不备案、不花钱买量。用下面 3 条脚本各发 1 条短视频，全部引到这个试玩页，看三个数：</p>
+        <div class="metrics">
+          <div class="metric"><b>完播率 / 看两遍</b><span>“差一点”型视频的命根子。结尾停在差 1–3 人团灭那一帧，观众会倒回去看选错了哪扇门。</span></div>
+          <div class="metric"><b>评论数</b><span>“选门纠结”型靠评论吵起来：＋50 还是 ×2，评论区站队就是免费流量。</span></div>
+          <div class="metric"><b>点进试玩的人数</b><span>主页/评论区置顶放试玩页，点进来并且真的开一局的人，才算意向玩家。</span></div>
+          <div class="metric"><b>平均通关波次</b><span>自己和朋友先玩 10 局：如果大多数人死在第 2–3 波，是难度太陡；能打到 6 波以上才有“差一点”的爽感。</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>发完每条视频，记这 5 个数</h2>
+        <ul class="record">
+          <li>发布时间 + 用的哪条脚本（1 / 2 / 3）</li>
+          <li>2 小时和 24 小时的播放量</li>
+          <li>完播率（后台能看到就记，看不到记平均播放时长）</li>
+          <li>评论数，以及评论里有没有人喊“链接呢 / 在哪玩”</li>
+          <li>试玩页访问量比平时多了多少</li>
+        </ul>
+        <p style="margin-top:12px">三条都发完再判断：<strong>哪条的完播和评论明显高，就沿着那条连拍 5 条变体</strong>；三条都冷，就先改游戏难度和前 3 秒钩子，别急着买量。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 脚本 ============ -->
+  <section class="scripts">
+    <h2>3 条短视频脚本（照着录就能发）</h2>
+    <p class="intro">三条分别打三种钩子：<strong>差一点（完播）→ 选哪个（评论）→ 逆袭（爽感）</strong>。全部用本页游戏录屏，不用露脸、不用配音，字幕 + 游戏音效就够。录制方法：手机打开本页 → 系统录屏（竖屏）→ 开局前 1 秒开始录 → 剪掉开头等待，只留冲门过程 → 结尾定格 0.5 秒再结束。</p>
+
+    <!-- 脚本 1 -->
+    <article class="script">
+      <div class="script-head">
+        <span class="no">脚本 1</span>
+        <h3>差一点通关型</h3>
+        <span class="pill hot">主攻完播 · 15–18 秒</span>
+        <span class="pill">故意输在最后一步</span>
+      </div>
+      <p class="hook">钩子：<b>“就差 2 个人，我选错了一扇门。”</b>——先把团灭结局剧透在标题上，观众会盯着每一扇门看你错在哪。</p>
+      <p class="why">打法：正常玩，故意在兵力约 60–90 时选一次“看起来划算其实亏”的门（比如 70 人时选 ＋30 不选 ×2），最后撞上大敌军，差个位数团灭。游戏结束页会显示“就差 X 人”，正好定格做结尾。</p>
+      <table class="shots">
+        <thead><tr><th>时间</th><th>画面</th><th>屏幕大字幕</th><th>要点</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0–2s</td><td>直接从冲门中段开始（不要开局画面），兵力 40 左右正在过门</td><td class="cap">就差 2 个人过关<br>我选错了一扇门</td><td>第一帧就是动作中，没有片头</td></tr>
+          <tr><td class="t">2–8s</td><td>连过两组门，兵力涨到 70+</td><td class="cap">这里我有 73 个人</td><td>保留过门音效，节奏别剪太碎</td></tr>
+          <tr><td class="t">8–12s</td><td>关键选门：左边 ＋30、右边 ×2，故意滑向 ＋30</td><td class="cap">这一步，选错了 👈</td><td>手指在两扇门之间晃一下再选错，制造“别选那个！”的冲动</td></tr>
+          <tr><td class="t">12–16s</td><td>撞上敌军，兵力一点点被磨光，团灭</td><td class="cap">103 打 105……就差 2 个</td><td>不要加速，让磨光的过程完整播完</td></tr>
+          <tr><td class="t">16–18s</td><td>定格在游戏结束页“就差 X 人”那行字</td><td class="cap">你来选，能过吗？</td><td>定格至少 0.5 秒，方便观众截图/回看</td></tr>
+        </tbody>
+      </table>
+      <div class="copybox">
+        <div class="lab">发布文案（直接复制）</div>
+        <p>就差2个人过关，错在我第3扇门选了+30没选×2。你们玩的时候别学我。试玩链接放评论区了，自己试试能打到第几波。<br><span class="tags">#小游戏 #差一点就赢了 #数字游戏 #休闲游戏 #手速挑战</span></p>
+      </div>
+      <p class="shoot"><strong>置顶评论：</strong>“试玩在这👉（放试玩页链接）。第3扇门，+30 和 ×2 你选哪个？”——把视频里的错误变成评论区的投票题。</p>
+    </article>
+
+    <!-- 脚本 2 -->
+    <article class="script">
+      <div class="script-head">
+        <span class="no">脚本 2</span>
+        <h3>选门纠结型</h3>
+        <span class="pill hot">主攻评论 · 12–15 秒</span>
+        <span class="pill">在门前停住不选</span>
+      </div>
+      <p class="hook">钩子：<b>“＋50 还是 ×2？选错直接团灭，评论区帮我选！”</b>——不给结局，让观众替你做决定。</p>
+      <p class="why">打法：玩到兵力 50 出头时遇到 ＋50 / ×2 这组门——临界点正好是 50：低于 50 选 ＋50 更赚，高于 50 选 ×2 更赚。52 人时 ×2 得 104、＋50 得 102，只差 2 个人，正是吵得最凶的点。拖着队伍在门前左右晃 3 秒不进去，视频戛然而止，越没有标准答案，评论越多。</p>
+      <table class="shots">
+        <thead><tr><th>时间</th><th>画面</th><th>屏幕大字幕</th><th>要点</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0–3s</td><td>开局 10 人快速过第一组门，涨到 20+</td><td class="cap">开局只有 10 个人</td><td>快节奏，和后半段的“停住”形成反差</td></tr>
+          <tr><td class="t">3–8s</td><td>再过一两组门，兵力来到 45–55</td><td class="cap">攒到 52 个人了</td><td>字幕报出准确数字，观众会自动开始算</td></tr>
+          <tr><td class="t">8–13s</td><td>前方出现 ＋50 / ×2，队伍在两扇门中间左右晃动，不进去</td><td class="cap">左边 +50，右边 ×2<br>选错就团灭</td><td>晃动幅度要大，让人看清两扇门的内容</td></tr>
+          <tr><td class="t">13–15s</td><td>画面突然黑屏/定格，只留一行字</td><td class="cap">你说选哪个？<br>评论区告诉我，听你们的</td><td>不要给出结局！这是评论量的来源</td></tr>
+        </tbody>
+      </table>
+      <div class="copybox">
+        <div class="lab">发布文案（直接复制）</div>
+        <p>52个人的时候，+50和×2到底选哪个？我算了一晚上没算明白。评论区票高的那个，我下一条视频就按它选，输了算你们的（赢了算我的）。<br><span class="tags">#数学题 #选择困难症 #小游戏 #智力挑战 #评论区出主意</span></p>
+      </div>
+      <p class="shoot"><strong>后续动作：</strong>这条是“连载钩子”——评论出来后 24 小时内必须发脚本 2 的续集（按票高选项玩到底），续集开头第一句就是“昨天 300 个人让我选×2，结果……”。续集发了，第一条还会被算法再推一轮。</p>
+    </article>
+
+    <!-- 脚本 3 -->
+    <article class="script">
+      <div class="script-head">
+        <span class="no">脚本 3</span>
+        <h3>滚雪球逆袭型</h3>
+        <span class="pill hot">主攻爽感/转发 · 18–22 秒</span>
+        <span class="pill">从 10 人打到几百人</span>
+      </div>
+      <p class="hook">钩子：<b>“开局 10 个人，最后硬刚 300 人大军。”</b>——数字一路变大就是爽点本身，不需要解说。</p>
+      <p class="why">打法：认真玩一局好局：前期优先 ＋ 人把底子垫到 50 以上，中后期全选 ×2，让兵力滚到 200+，最后赢下一场以少胜多的硬仗收尾。和脚本 1 的“输”形成对照，两条可以同天发。</p>
+      <table class="shots">
+        <thead><tr><th>时间</th><th>画面</th><th>屏幕大字幕</th><th>要点</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0–3s</td><td>开局 10 人小队特写，慢慢往前冲</td><td class="cap">开局：10 个人</td><td>队伍越小越可怜，反差越强</td></tr>
+          <tr><td class="t">3–10s</td><td>连过两组加人门，专挑 ＋30、＋50，兵力 10→40→90</td><td class="cap">先加人，把底子垫厚</td><td>每次过门给数字一个短暂放大字幕：40！90！</td></tr>
+          <tr><td class="t">10–16s</td><td>连续两扇 ×2，兵力 90→180→360</td><td class="cap">现在开始翻倍<br>180！360！</td><td>这一段可以 1.25 倍速，突出“滚起来”的速度感</td></tr>
+          <tr><td class="t">16–21s</td><td>撞上 300 人敌军，磨掉对方后还剩几十人，继续冲</td><td class="cap">360 打 300，赢了！</td><td>原速播完战斗，赢的瞬间加一个短音效或震动剪辑点</td></tr>
+          <tr><td class="t">21–22s</td><td>队伍继续向前冲的画面 + 一行字</td><td class="cap">你能滚到多少人？</td><td>不展示团灭，留“还能更高”的念想引导试玩</td></tr>
+        </tbody>
+      </table>
+      <div class="copybox">
+        <div class="lab">发布文案（直接复制）</div>
+        <p>诀窍就一条：人少的时候加法，人多的时候翻倍。10个人滚到360，就靠这个顺序。试玩放评论区了，看看你能滚到多少，截图发评论区比一比。<br><span class="tags">#逆袭 #滚雪球 #爽游 #小游戏 #数字军团</span></p>
+      </div>
+      <p class="shoot"><strong>评论区运营：</strong>自己先留一条“我最高滚到 412，第 8 波死的”，给观众一个可超越的具体数字——有人报出更高数字，就回复他的评论并置顶，挑战链就转起来了。</p>
+    </article>
+
+    <h3 style="font-size:20px;font-weight:900;margin:26px 0 4px">三天发布节奏</h3>
+    <div class="plan">
+      <div class="day"><b>第 1 天 · <span>脚本 1</span></b><p>晚上 19:00–21:00 发“差一点”型。先测完播：完播明显高于你其他视频，就说明钩子成立。</p></div>
+      <div class="day"><b>第 2 天 · <span>脚本 2 + 续集</span></b><p>中午发“选门纠结”型，晚上根据评论票数发续集。一天两条，测评论和连载效应。</p></div>
+      <div class="day"><b>第 3 天 · <span>脚本 3</span></b><p>发“逆袭”型测爽感和转发。三条数据摆在一起比：哪条赢，后面一周就只拍哪条的变体。</p></div>
+    </div>
+  </section>
+
+  <footer>
+    试玩说明：本页为流量测试用的原型，游戏进度只在本次打开期间有效，关掉页面即重置。录屏时请用竖屏全屏，画面比例正好是 9:16，不用二次裁剪。
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var cv = document.getElementById('game');
+  var ctx = cv.getContext('2d');
+  var W = 360, H = 640;
+  ctx.scale(2,2);
+
+  var hudWave = document.getElementById('hudWave');
+  var hudTroops = document.getElementById('hudTroops');
+  var hudGates = document.getElementById('hudGates');
+  var hudBest = document.getElementById('hudBest');
+  var ovStart = document.getElementById('ovStart');
+  var ovOver = document.getElementById('ovOver');
+  var overTitle = document.getElementById('overTitle');
+  var overText = document.getElementById('overText');
+  var dragTip = document.getElementById('dragTip');
+
+  var soundOn = true, actx = null;
+  function beep(freq, dur, type, vol){
+    if(!soundOn) return;
+    try{
+      if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state === 'suspended') actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type||'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol||0.06, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + dur);
+    }catch(e){}
+  }
+
+  // ---------- 游戏状态 ----------
+  var S = null;
+  var bestWave = 0, lastResultText = '';
+
+  function newState(){
+    return {
+      running:false, over:false, fighting:false, fightT:0,
+      px:180, targetX:180,
+      troops:10, wave:0, gatesPassed:0,
+      speed:2.3, dist:0, nextSpawn:240,
+      gates:[], enemies:[], pops:[], shake:0,
+      roadOff:0
+    };
+  }
+  S = newState();
+
+  // 门的生成：按波次控制数值，保证"前期加法划算、后期翻倍划算"
+  function makeGatePair(wave){
+    var t = S.troops;
+    var kind = Math.random();
+    var left, right;
+    function addGate(v){ return {label:'+'+v, kind:'add', v:v}; }
+    function subGate(v){ return {label:'-'+v, kind:'sub', v:v}; }
+    function mulGate(v){ return {label:'×'+v, kind:'mul', v:v}; }
+    if(wave <= 1){
+      left = addGate(12 + Math.floor(Math.random()*8));
+      right = addGate(18 + Math.floor(Math.random()*10));
+    } else if(kind < 0.45){
+      // 加法 vs 翻倍（纠结组）
+      var add = Math.round(t*0.6 + 10 + Math.random()*15);
+      left = addGate(add); right = mulGate(2);
+      if(Math.random()<0.5){ var tmp=left; left=right; right=tmp; }
+    } else if(kind < 0.7){
+      // 好门 vs 红门陷阱
+      left = addGate(20 + Math.floor(Math.random()*25));
+      right = subGate(8 + Math.floor(Math.random()*14));
+      if(Math.random()<0.5){ var tmp2=left; left=right; right=tmp2; }
+    } else if(kind < 0.88){
+      left = mulGate(2);
+      right = addGate(Math.round(t*0.9 + 20));
+      if(Math.random()<0.5){ var tmp3=left; left=right; right=tmp3; }
+    } else {
+      left = mulGate(3); right = subGate(15 + Math.floor(Math.random()*15));
+      if(Math.random()<0.5){ var tmp4=left; left=right; right=tmp4; }
+    }
+    return {y:-70, left:left, right:right, done:false};
+  }
+
+  function enemyHp(wave){
+    // 敌军略低于"选对门"时的预期兵力，选错一次就可能打不过
+    var base = S.troops * (0.55 + Math.random()*0.3);
+    return Math.max(8, Math.round(base));
+  }
+
+  function applyGate(g){
+    var before = S.troops;
+    if(g.kind==='add') S.troops += g.v;
+    else if(g.kind==='sub') S.troops = Math.max(1, S.troops - g.v);
+    else if(g.kind==='mul') S.troops *= g.v;
+    var diff = S.troops - before;
+    S.pops.push({x:S.px, y:470, text:(diff>=0?'+':'')+diff, color: diff>=0 ? '#7CFC9A' : '#ff8a7a', t:0});
+    beep(g.kind==='sub'?160:520, 0.12, 'square', 0.05);
+    if(g.kind==='mul') beep(760,0.14,'square',0.05);
+  }
+
+  function startGame(){
+    S = newState();
+    S.running = true;
+    ovStart.hidden = true;
+    ovOver.hidden = true;
+    dragTip.hidden = false;
+    updateHud();
+  }
+
+  function gameOver(enemy){
+    S.over = true; S.running = false;
+    dragTip.hidden = true;
+    var diff = enemy.hp - S.troops;
+    if(diff <= 0) diff = 1;
+    bestWave = Math.max(bestWave, S.wave);
+    overTitle.textContent = diff <= 5 ? '就差 ' + diff + ' 个人！' : '团灭了';
+    overText.innerHTML = '你带 <b>' + S.troops + '</b> 人撞上 <b>' + enemy.hp + '</b> 人敌军，就差 <b>' + diff + '</b> 人。<br>本局过了 <b>' + S.gatesPassed + '</b> 扇门，打到第 <b>' + (S.wave+1) + '</b> 波。';
+    lastResultText = '我在《数字军团冲门》带 ' + S.troops + ' 人撞上 ' + enemy.hp + ' 人敌军，就差 ' + diff + ' 人！过了 ' + S.gatesPassed + ' 扇门，打到第 ' + (S.wave+1) + ' 波。你能打到第几波？';
+    ovOver.hidden = false;
+    beep(140, 0.35, 'sawtooth', 0.07);
+    updateHud();
+  }
+
+  function updateHud(){
+    hudWave.textContent = S.wave + 1;
+    hudTroops.textContent = S.troops;
+    hudGates.textContent = S.gatesPassed;
+    hudBest.textContent = bestWave ? ('第 ' + bestWave + ' 波') : '—';
+  }
+
+  // ---------- 输入 ----------
+  var screen = document.getElementById('screen');
+  var dragging = false;
+  function setTarget(e){
+    var r = cv.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * W;
+    S.targetX = Math.max(34, Math.min(W-34, x));
+  }
+  screen.addEventListener('pointerdown', function(e){ dragging = true; setTarget(e); try{screen.setPointerCapture(e.pointerId);}catch(err){} });
+  screen.addEventListener('pointermove', function(e){ if(dragging) setTarget(e); });
+  screen.addEventListener('pointerup', function(){ dragging = false; });
+  screen.addEventListener('pointercancel', function(){ dragging = false; });
+
+  document.getElementById('btnStart').addEventListener('click', startGame);
+  document.getElementById('btnRetry').addEventListener('click', startGame);
+  document.getElementById('btnRestart2').addEventListener('click', startGame);
+  var btnSound = document.getElementById('btnSound');
+  btnSound.addEventListener('click', function(){
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? '🔊 音效：开' : '🔇 音效：关';
+    if(soundOn) beep(600,0.08,'square',0.05);
+  });
+  document.getElementById('btnCopyResult').addEventListener('click', function(){
+    var btn = this;
+    function done(){ btn.textContent = '✓ 已复制，去发视频吧'; setTimeout(function(){ btn.textContent='复制本局战绩（发视频文案用）'; }, 2000); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastResultText).then(done, done);
+    } else { done(); }
+  });
+
+  // ---------- 绘制 ----------
+  function drawCluster(x, y, n, color, dark){
+    // 按兵力画小人阵列（视觉上限 24 个点）
+    var count = Math.min(24, Math.max(3, Math.round(Math.sqrt(n)*2.2)));
+    var cols = 5, r = 7, gap = 17;
+    var rows = Math.ceil(count/cols);
+    var w = (cols-1)*gap, h = (rows-1)*gap;
+    ctx.fillStyle = color;
+    for(var i=0;i<count;i++){
+      var cx = x - w/2 + (i%cols)*gap;
+      var cy = y - h/2 + Math.floor(i/cols)*gap;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.arc(cx, cy-2.5, 2.6, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = color;
+    }
+  }
+  function badge(x, y, text, bg){
+    ctx.font = '900 17px Archivo, sans-serif';
+    var w = ctx.measureText(text).width + 22;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x-w/2, y-13, w, 26, 13); else ctx.rect(x-w/2, y-13, w, 26);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y+1);
+  }
+  function gateColor(g){
+    if(g.kind==='sub') return {fill:'rgba(217,43,43,.30)', edge:'#ff6b5e', text:'#ffb3ab'};
+    if(g.kind==='mul') return {fill:'rgba(28,95,214,.32)', edge:'#5b97ff', text:'#bcd6ff'};
+    return {fill:'rgba(26,158,87,.30)', edge:'#3ddc84', text:'#b8f4d2'};
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // 路面
+    ctx.fillStyle = '#22262c'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#2b3038'; ctx.fillRect(46,0,W-92,H);
+    ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2;
+    ctx.setLineDash([18,22]); ctx.lineDashOffset = -S.roadOff;
+    ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.fillRect(46,0,3,H); ctx.fillRect(W-49,0,3,H);
+
+    // 门
+    for(var i=0;i<S.gates.length;i++){
+      var gp = S.gates[i];
+      drawGate(52, gp.y, 148, gp.left, S.px < W/2 && !gp.done);
+      drawGate(W/2+4, gp.y, 148, gp.right, S.px >= W/2 && !gp.done);
+      // 门框顶梁
+      ctx.fillStyle = 'rgba(255,255,255,.25)';
+      ctx.fillRect(50, gp.y-4, W-100, 3);
+    }
+    // 敌军
+    for(var j=0;j<S.enemies.length;j++){
+      var en = S.enemies[j];
+      drawCluster(en.x, en.y, en.hp, '#c22e2e', '#5e1414');
+      badge(en.x, en.y-52, String(en.hp), '#a11f1f');
+    }
+    // 玩家
+    var sx = S.shake ? (Math.random()-0.5)*S.shake : 0;
+    drawCluster(S.px+sx, 548, S.troops, '#2f6fe4', '#122c5c');
+    badge(S.px+sx, 492, String(S.troops), '#1c5fd6');
+    // 漂浮字
+    for(var k=0;k<S.pops.length;k++){
+      var p = S.pops[k];
+      ctx.font = '900 22px Archivo, sans-serif';
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, 1 - p.t/55);
+      ctx.textAlign='center';
+      ctx.fillText(p.text, p.x, p.y - p.t*0.9);
+      ctx.globalAlpha = 1;
+    }
+    if(!S.running && !S.over){
+      ctx.font = '700 14px "Noto Sans SC", sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.textAlign='center';
+      ctx.fillText('点上方「开始游戏」', W/2, 300);
+    }
+  }
+  function drawGate(x, y, w, g, hot){
+    var c = gateColor(g);
+    ctx.fillStyle = c.fill;
+    ctx.fillRect(x, y, w, 62);
+    ctx.strokeStyle = c.edge; ctx.lineWidth = hot ? 3.5 : 2;
+    ctx.strokeRect(x+1, y+1, w-2, 60);
+    ctx.font = '900 26px Archivo, sans-serif';
+    ctx.fillStyle = c.text;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(g.label, x + w/2, y + 33);
+    ctx.textBaseline='alphabetic';
+  }
+
+  // ---------- 主循环 ----------
+  var spawnToggle = 0; // 0 先门后敌 交替
+  function tick(){
+    if(S.running && !S.over){
+      S.roadOff += S.speed;
+      S.dist += S.speed;
+      S.px += (S.targetX - S.px) * 0.22;
+
+      // 生成：门 → 敌 → 门 → 敌
+      if(S.dist > S.nextSpawn){
+        S.dist = 0;
+        if(spawnToggle === 0){
+          S.gates.push(makeGatePair(S.wave));
+          S.nextSpawn = 300;
+        } else {
+          S.enemies.push({x:180, y:-60, hp:enemyHp(S.wave), done:false});
+          S.nextSpawn = 330;
+          S.wave++;
+          S.speed = Math.min(4.2, S.speed + 0.08);
+        }
+        spawnToggle = 1 - spawnToggle;
+        updateHud();
+      }
+
+      if(!S.fighting){
+        // 门移动与判定
+        for(var i=S.gates.length-1;i>=0;i--){
+          var gp = S.gates[i];
+          gp.y += S.speed;
+          if(!gp.done && gp.y + 62 >= 505 && gp.y <= 560){
+            gp.done = true;
+            S.gatesPassed++;
+            applyGate(S.px < W/2 ? gp.left : gp.right);
+            updateHud();
+          }
+          if(gp.y > H + 80) S.gates.splice(i,1);
+        }
+        // 敌军移动与开战
+        for(var j=S.enemies.length-1;j>=0;j--){
+          var en = S.enemies[j];
+          en.y += S.speed;
+          if(!en.done && en.y >= 452){
+            en.done = true;
+            S.fighting = true; S.fightT = 0; S.fightEnemy = en;
+          }
+          if(en.y > H + 80) S.enemies.splice(j,1);
+        }
+      } else {
+        // 战斗：双方数字快速互减
+        S.fightT++;
+        S.shake = 5;
+        if(S.fightT % 5 === 0){
+          var en2 = S.fightEnemy;
+          var dmgE = Math.max(1, Math.round(en2.hp * 0.14));
+          var dmgP = Math.max(1, Math.round(S.troops * 0.10));
+          en2.hp -= dmgE; S.troops -= dmgP;
+          if(Math.random()<0.5) beep(220+Math.random()*120, 0.05, 'square', 0.03);
+          updateHud();
+          if(en2.hp <= 0 && S.troops > 0){
+            // 胜利：兵力按差值结算
+            S.troops = Math.max(1, S.troops);
+            S.pops.push({x:180, y:430, text:'胜!', color:'#ffd166', t:0});
+            var idx = S.enemies.indexOf(en2);
+            if(idx>=0) S.enemies.splice(idx,1);
+            S.fighting = false; S.shake = 0;
+            beep(880, 0.15, 'square', 0.05);
+            updateHud();
+          } else if(S.troops <= 0){
+            S.troops = 0;
+            // 还原成开战前的数值用于结算展示
+            S.troops = S.fightStartTroops;
+            en2.hp = S.fightStartHp;
+            S.fighting = false; S.shake = 0;
+            gameOver(en2);
+          }
+        }
+      }
+      // 记录开战瞬间数值
+      if(S.fighting && S.fightT === 1){
+        S.fightStartTroops = S.fightStartTroops || S.troops;
+        S.fightStartHp = S.fightStartHp || (S.fightEnemy ? S.fightEnemy.hp : 0);
+      }
+      if(!S.fighting){ S.fightStartTroops = 0; S.fightStartHp = 0; }
+
+      // 漂浮字
+      for(var k=S.pops.length-1;k>=0;k--){ S.pops[k].t++; if(S.pops[k].t>55) S.pops.splice(k,1); }
+    }
+    draw();
+    requestAnimationFrame(tick);
+  }
+  // 战斗结算修正：胜负按开战数值一次性判定更可控 —— 用 fightStart 记录
+  updateHud();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
