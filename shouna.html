@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>收纳物品 · 解压小游戏</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f0f7ee; color: #3d4a3a; min-height: 100vh; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 12px 14px 28px; }
+  header { text-align: center; margin-bottom: 8px; }
+  .back { display: inline-block; float: left; color: #7a9b76; text-decoration: none; font-size: 15px; padding: 6px 2px; }
+  h1 { font-size: 24px; padding-top: 4px; }
+  .hint { font-size: 13px; color: #8a9a86; margin-top: 4px; }
+  .stats { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+  .stats .pill { background: #fff; border: 1px solid #d5e5d0; border-radius: 20px; padding: 6px 12px; font-size: 14px; }
+  .stats .pill b { color: #5a9e4b; }
+  button { background: #5a9e4b; color: #fff; border: none; border-radius: 20px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  button:active { transform: scale(.95); }
+  button.ghost { background: #fff; color: #5a9e4b; border: 1px solid #bcd8b4; }
+  .progress { height: 12px; background: #dcead8; border-radius: 8px; overflow: hidden; margin: 4px 0 12px; }
+  .progress i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #8bc34a, #5a9e4b); border-radius: 8px; transition: width .3s; }
+  .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .box { background: #fff; border: 2px dashed #bcd8b4; border-radius: 14px; padding: 12px 8px 10px; text-align: center; transition: background .15s, border-color .15s, transform .15s; min-height: 86px; }
+  .box.hot { background: #e8f5e3; border-color: #5a9e4b; border-style: solid; transform: scale(1.03); }
+  .box .icon { font-size: 30px; }
+  .box .name { font-size: 15px; font-weight: bold; margin-top: 2px; }
+  .box .cnt { font-size: 12px; color: #8a9a86; }
+  .box .cnt b { color: #5a9e4b; }
+  .mess { position: relative; height: 330px; background: linear-gradient(#fff8e7, #ffefd0); border: 2px solid #f0dfb8; border-radius: 16px; overflow: hidden; touch-action: none; }
+  .mess::before { content: "🗑️ 乱糟糟的桌面 · 把东西拖进对应的收纳盒"; position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 12px; color: #b09a6a; pointer-events: none; }
+  .item { position: absolute; width: 62px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; border-radius: 14px; box-shadow: 0 3px 8px rgba(0,0,0,.15); cursor: grab; user-select: none; touch-action: none; z-index: 2; }
+  .item .e { font-size: 28px; line-height: 1; }
+  .item .n { font-size: 11px; color: #7a8a76; margin-top: 2px; }
+  .item.dragging { cursor: grabbing; z-index: 10; box-shadow: 0 10px 20px rgba(0,0,0,.3); }
+  .item.shake { animation: shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+  .item.fly { transition: transform .28s ease-in, opacity .28s; }
+  .toast { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%) scale(.8); font-size: 24px; font-weight: bold; color: #5a9e4b; text-shadow: 0 1px 0 #fff; opacity: 0; transition: all .2s; pointer-events: none; z-index: 20; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  .toast.bad { color: #d9534f; }
+  .done { position: absolute; inset: 0; background: rgba(240,247,238,.97); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; border-radius: 16px; }
+  .done[hidden] { display: none; }
+  .done h2 { font-size: 26px; }
+  .done p { font-size: 16px; }
+  .done p b { color: #5a9e4b; }
+  .tip { text-align: center; font-size: 13px; color: #8a9a86; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">← 返回</a>
+    <h1>🧺 收纳物品</h1>
+    <p class="hint">把散落的物品拖进对应的收纳盒，放对了加分，放错了会抖一抖</p>
+  </header>
+  <div class="stats">
+    <span class="pill">剩余 <b id="left">13</b> 件</span>
+    <span class="pill">得分 <b id="score">0</b></span>
+    <span class="pill">用时 <b id="time">00:00</b></span>
+    <button class="ghost" id="shuffle">🔀 重新打乱</button>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <div class="boxes" id="boxes">
+    <div class="box" data-cat="clothes"><div class="icon">👕</div><div class="name">衣物</div><div class="cnt">已收 <b>0</b> / 4</div></div>
+    <div class="box" data-cat="books"><div class="icon">📚</div><div class="name">书籍</div><div class="cnt">已收 <b>0</b> / 3</div></div>
+    <div class="box" data-cat="toys"><div class="icon">🧸</div><div class="name">玩具</div><div class="cnt">已收 <b>0</b> / 3</div></div>
+    <div class="box" data-cat="misc"><div class="icon">🧺</div><div class="name">杂物</div><div class="cnt">已收 <b>0</b> / 3</div></div>
+  </div>
+  <div class="mess" id="mess">
+    <div class="toast" id="toast"></div>
+    <div class="done" id="done" hidden>
+      <h2>🎉 收纳完成！</h2>
+      <p>得分 <b id="finalScore">0</b>，用时 <b id="finalTime">00:00</b></p>
+      <p id="grade"></p>
+      <button id="again">再玩一次 🧺</button>
+    </div>
+  </div>
+  <p class="tip">💡 提示：拖到盒子上方时盒子会亮起来；放错盒子不扣分，多试几次就好</p>
+</div>
+<script>
+(function(){
+  var ITEMS = [
+    {e:'🧦', n:'袜子', c:'clothes'}, {e:'👕', n:'T恤', c:'clothes'},
+    {e:'🧢', n:'帽子', c:'clothes'}, {e:'🧣', n:'围巾', c:'clothes'},
+    {e:'📚', n:'书', c:'books'}, {e:'📖', n:'笔记本', c:'books'},
+    {e:'📰', n:'报纸', c:'books'},
+    {e:'🎮', n:'手柄', c:'toys'}, {e:'🧸', n:'玩偶熊', c:'toys'},
+    {e:'⚽', n:'足球', c:'toys'},
+    {e:'🔑', n:'钥匙', c:'misc'}, {e:'🔦', n:'手电筒', c:'misc'},
+    {e:'🧴', n:'洗发水', c:'misc'}
+  ];
+  var TOTAL = ITEMS.length;
+  var mess = document.getElementById('mess');
+  var toast = document.getElementById('toast');
+  var done = document.getElementById('done');
+  var bar = document.getElementById('bar');
+  var leftEl = document.getElementById('left');
+  var scoreEl = document.getElementById('score');
+  var timeEl = document.getElementById('time');
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.box'));
+  var packed = 0, score = 0, wrong = 0, seconds = 0, timer = null, started = false;
+  var audio = null;
+
+  function ac(){
+    if(!audio){ try{ audio = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(audio && audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+  function tone(freq, dur, type, vol, when){
+    var ctx = ac(); if(!ctx) return;
+    var t = ctx.currentTime + (when || 0);
+    var o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.value = freq;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || .2, t + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  function popSound(){ tone(620, .1, 'triangle', .3); tone(930, .12, 'sine', .18, .05); }
+  function buzzSound(){ tone(110, .22, 'sawtooth', .16); tone(90, .22, 'sawtooth', .14, .02); }
+  function winSound(){ [523, 659, 784, 1046].forEach(function(f, i){ tone(f, .3, 'sine', .2, i * .13); }); }
+  function showToast(text, bad){
+    toast.textContent = text;
+    toast.classList.toggle('bad', !!bad);
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ toast.classList.remove('show'); }, 800);
+  }
+  function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+  function startTimer(){
+    if(started) return; started = true;
+    timer = setInterval(function(){ seconds++; timeEl.textContent = fmt(seconds); }, 1000);
+  }
+  function updateUI(){
+    leftEl.textContent = TOTAL - packed;
+    scoreEl.textContent = score;
+    bar.style.width = Math.round(packed / TOTAL * 100) + '%';
+  }
+  function randPos(){
+    var w = mess.clientWidth - 70, h = mess.clientHeight - 80;
+    return { x: 8 + Math.random() * Math.max(w, 10), y: 36 + Math.random() * Math.max(h, 10) };
+  }
+  function placeItems(){
+    mess.querySelectorAll('.item').forEach(function(el){ el.remove(); });
+    ITEMS.forEach(function(it){
+      var el = document.createElement('div');
+      el.className = 'item';
+      el.dataset.cat = it.c;
+      el.innerHTML = '<div class="e">' + it.e + '</div><div class="n">' + it.n + '</div>';
+      var p = randPos();
+      el.dataset.x = p.x; el.dataset.y = p.y;
+      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      el.style.transform = 'rotate(' + (Math.random()*16-8).toFixed(1) + 'deg)';
+      mess.appendChild(el);
+      attachDrag(el);
+    });
+  }
+  function boxAt(cx, cy){
+    for(var i=0;i<boxes.length;i++){
+      var r = boxes[i].getBoundingClientRect();
+      if(cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) return boxes[i];
+    }
+    return null;
+  }
+  function attachDrag(el){
+    var ox = 0, oy = 0, dragging = false, pid = null;
+    el.addEventListener('pointerdown', function(e){
+      ac(); startTimer();
+      dragging = true; pid = e.pointerId;
+      var r = el.getBoundingClientRect();
+      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      el.classList.add('dragging');
+      el.classList.remove('fly');
+      el.setPointerCapture(pid);
+      e.preventDefault();
+    });
+    el.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var mr = mess.getBoundingClientRect();
+      var x = e.clientX - mr.left - ox, y = e.clientY - mr.top - oy;
+      x = Math.max(-10, Math.min(x, mr.width - 52));
+      y = Math.max(0, Math.min(y, mr.height - 52));
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      el.style.transform = 'rotate(0deg) scale(1.08)';
+      var b = boxAt(e.clientX, e.clientY);
+      boxes.forEach(function(bx){ bx.classList.toggle('hot', bx === b); });
+    });
+    function finish(e){
+      if(!dragging) return;
+      dragging = false;
+      el.classList.remove('dragging');
+      boxes.forEach(function(bx){ bx.classList.remove('hot'); });
+      var b = boxAt(e.clientX, e.clientY);
+      if(b && b.dataset.cat === el.dataset.cat){
+        // 收进盒子：飞向盒子中心并缩小消失
+        var br = b.getBoundingClientRect(), mr = mess.getBoundingClientRect();
+        var cx = br.left + br.width/2 - mr.left - 31, cy = br.top + br.height/2 - mr.top - 31;
+        el.classList.add('fly');
+        el.style.left = cx + 'px'; el.style.top = cy + 'px';
+        el.style.transform = 'scale(.1)'; el.style.opacity = '0';
+        popSound();
+        packed++; score += 10;
+        var cnt = b.querySelector('.cnt b');
+        cnt.textContent = parseInt(cnt.textContent, 10) + 1;
+        updateUI();
+        showToast('放对啦！+10');
+        setTimeout(function(){ el.remove(); }, 300);
+        if(packed === TOTAL){
+          clearInterval(timer);
+          setTimeout(function(){
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalTime').textContent = fmt(seconds);
+            document.getElementById('grade').textContent =
+              wrong === 0 ? '🌟 零失误！收纳大师！' : (wrong <= 3 ? '👍 很不错，只错了 ' + wrong + ' 次' : '💪 完成啦，错了 ' + wrong + ' 次，再练练会更快');
+            done.hidden = false;
+            winSound();
+          }, 400);
+        }
+      } else if(b){
+        // 放错盒子：抖动 + 低鸣，弹回原位
+        wrong++;
+        buzzSound();
+        if(navigator.vibrate) navigator.vibrate(60);
+        el.classList.add('shake');
+        showToast('放错盒子啦 😅', true);
+        setTimeout(function(){ el.classList.remove('shake'); }, 380);
+        el.classList.add('fly');
+        el.style.left = el.dataset.x + 'px'; el.style.top = el.dataset.y + 'px';
+        el.style.transform = 'rotate(' + (Math.random()*16-8).toFixed(1) + 'deg)';
+        setTimeout(function(){ el.classList.remove('fly'); }, 300);
+      } else {
+        // 没放进盒子：弹回原位
+        el.classList.add('fly');
+        el.style.left = el.dataset.x + 'px'; el.style.top = el.dataset.y + 'px';
+        el.style.transform = 'rotate(' + (Math.random()*16-8).toFixed(1) + 'deg)';
+        setTimeout(function(){ el.classList.remove('fly'); }, 300);
+      }
+    }
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', function(){ dragging = false; el.classList.remove('dragging'); boxes.forEach(function(bx){ bx.classList.remove('hot'); }); });
+  }
+  function reset(){
+    packed = 0; score = 0; wrong = 0; seconds = 0; started = false;
+    clearInterval(timer); timer = null;
+    timeEl.textContent = '00:00';
+    boxes.forEach(function(b){ b.querySelector('.cnt b').textContent = '0'; });
+    done.hidden = true;
+    placeItems();
+    updateUI();
+  }
+  document.getElementById('shuffle').addEventListener('click', function(){
+    mess.querySelectorAll('.item').forEach(function(el){
+      var p = randPos();
+      el.dataset.x = p.x; el.dataset.y = p.y;
+      el.classList.add('fly');
+      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      el.style.transform = 'rotate(' + (Math.random()*16-8).toFixed(1) + 'deg)';
+      setTimeout(function(){ el.classList.remove('fly'); }, 300);
+    });
+  });
+  document.getElementById('again').addEventListener('click', reset);
+  placeItems();
+  updateUI();
+})();
+</script>
+</body>
+</html>

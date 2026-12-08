@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>切割肥皂 · 解压小游戏</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #fdf6ec; color: #5b4636; min-height: 100vh; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 12px 14px 28px; }
+  header { text-align: center; margin-bottom: 10px; }
+  .back { display: inline-block; float: left; color: #b08968; text-decoration: none; font-size: 15px; padding: 6px 2px; }
+  h1 { font-size: 24px; padding-top: 4px; }
+  .hint { font-size: 13px; color: #a08a76; margin-top: 4px; }
+  .stats { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+  .stats .pill { background: #fff; border: 1px solid #ead9c2; border-radius: 20px; padding: 6px 12px; font-size: 14px; }
+  .stats .pill b { color: #e07a5f; }
+  button { background: #e07a5f; color: #fff; border: none; border-radius: 20px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  button:active { transform: scale(.95); }
+  .board { position: relative; height: 460px; background: linear-gradient(#d9a066, #c68b4e); border-radius: 16px; box-shadow: inset 0 2px 8px rgba(0,0,0,.25); overflow: hidden; touch-action: none; user-select: none; }
+  .board::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,.04) 46px 48px); pointer-events: none; }
+  .soap { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); width: 280px; height: 340px; border-radius: 10px;
+    background: linear-gradient(135deg, #ffe3ec 0%, #ffc2d4 45%, #ffb3c8 100%);
+    box-shadow: 0 6px 14px rgba(0,0,0,.25), inset 0 0 0 2px rgba(255,255,255,.5);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 30px, rgba(255,255,255,.55) 30px 31px), linear-gradient(135deg, #ffe3ec 0%, #ffc2d4 45%, #ffb3c8 100%); }
+  .soap::before { content: "🧼 香香肥皂"; position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 14px; color: rgba(120,60,80,.55); letter-spacing: 2px; }
+  .slice { position: absolute; border-radius: 8px; z-index: 5; pointer-events: none;
+    background: linear-gradient(135deg, #ffe3ec 0%, #ffc2d4 45%, #ffb3c8 100%);
+    box-shadow: 0 4px 10px rgba(0,0,0,.25);
+    transition: transform .55s ease-in, opacity .55s ease-in; }
+  .slice.falling { transform: translateY(150px) rotate(var(--rot, 10deg)); opacity: 0; }
+  #lineSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+  #cutLine { stroke: #fff; stroke-width: 3; stroke-dasharray: 8 6; opacity: 0; }
+  .blade { position: absolute; font-size: 42px; z-index: 7; pointer-events: none; display: none; transform: translate(-50%,-70%) rotate(-20deg); filter: drop-shadow(2px 3px 2px rgba(0,0,0,.3)); }
+  .toast { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%) scale(.8); font-size: 30px; font-weight: bold; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.4); opacity: 0; transition: all .25s; pointer-events: none; z-index: 8; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  .done { position: absolute; inset: 0; background: rgba(253,246,236,.96); z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; border-radius: 16px; }
+  .done[hidden] { display: none; }
+  .done h2 { font-size: 26px; }
+  .done p { font-size: 16px; }
+  .done p b { color: #e07a5f; }
+  .tip { text-align: center; font-size: 13px; color: #a08a76; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">← 返回</a>
+    <h1>🧼 切割肥皂</h1>
+    <p class="hint">按住肥皂横向拖动，切下一片！沿着虚线切最容易出「完美」</p>
+  </header>
+  <div class="stats">
+    <span class="pill">已切 <b id="count">0</b> 片</span>
+    <span class="pill">完美 <b id="perfect">0</b> 次</span>
+    <span class="pill">得分 <b id="score">0</b></span>
+    <button id="restart">🔄 再来一块</button>
+  </div>
+  <div class="board" id="board">
+    <div class="soap" id="soap"></div>
+    <svg id="lineSvg"><line id="cutLine" x1="0" y1="0" x2="0" y2="0"/></svg>
+    <div class="blade" id="blade">🔪</div>
+    <div class="toast" id="toast"></div>
+    <div class="done" id="done" hidden>
+      <h2>🎉 切完了！</h2>
+      <p>共切了 <b id="finalCount">0</b> 片，其中完美 <b id="finalPerfect">0</b> 次</p>
+      <p>得分 <b id="finalScore">0</b></p>
+      <button id="again">再来一块 🧼</button>
+    </div>
+  </div>
+  <p class="tip">💡 提示：横着切、切得直就是「完美」(+15分)；切得太薄会切不下来哦</p>
+</div>
+<script>
+(function(){
+  var board = document.getElementById('board');
+  var soap = document.getElementById('soap');
+  var line = document.getElementById('cutLine');
+  var blade = document.getElementById('blade');
+  var toast = document.getElementById('toast');
+  var done = document.getElementById('done');
+  var countEl = document.getElementById('count');
+  var perfectEl = document.getElementById('perfect');
+  var scoreEl = document.getElementById('score');
+  var SOAP_TOP = 24, SOAP_H = 340, SOAP_W = 280;
+  var soapH = SOAP_H, count = 0, perfect = 0, score = 0;
+  var dragging = false, startX = 0, startY = 0, lastSwipe = 0;
+  var audio = null;
+
+  function ac(){
+    if(!audio){ try{ audio = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(audio && audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+  function noiseBuf(ctx, dur){
+    var buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for(var i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    return buf;
+  }
+  // ASMR 切割声：滤波噪声扫过 + 轻脆的断裂音
+  function swipeSound(){
+    var ctx = ac(); if(!ctx) return;
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf(ctx, .18);
+    var f = ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(2400, ctx.currentTime);
+    f.frequency.exponentialRampToValueAtTime(700, ctx.currentTime + .16);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.22, ctx.currentTime + .03);
+    g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .18);
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+  }
+  function popSound(){
+    var ctx = ac(); if(!ctx) return;
+    var o = ctx.createOscillator(); o.type='triangle';
+    o.frequency.setValueAtTime(520, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + .09);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(.28, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .12);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .13);
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf(ctx, .06);
+    var f = ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value = 1200;
+    var g2 = ctx.createGain(); g2.gain.setValueAtTime(.18, ctx.currentTime);
+    g2.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .06);
+    src.connect(f); f.connect(g2); g2.connect(ctx.destination); src.start();
+  }
+  function chime(freqs){
+    var ctx = ac(); if(!ctx) return;
+    freqs.forEach(function(fr, i){
+      var o = ctx.createOscillator(); o.type='sine'; o.frequency.value = fr;
+      var g = ctx.createGain();
+      var t = ctx.currentTime + i*.12;
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.2, t + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .35);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .4);
+    });
+  }
+  function showToast(text, ms){
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ toast.classList.remove('show'); }, ms || 900);
+  }
+  function boardPos(e){
+    var r = board.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function soapRect(){
+    var r = board.getBoundingClientRect();
+    var left = (r.width - SOAP_W) / 2;
+    return { left: left, top: SOAP_TOP, right: left + SOAP_W, bottom: SOAP_TOP + soapH };
+  }
+
+  board.addEventListener('pointerdown', function(e){
+    if(!done.hidden) return;
+    ac();
+    var p = boardPos(e);
+    var s = soapRect();
+    if(p.y < s.top - 10 || p.y > s.bottom + 10 || p.x < s.left - 30 || p.x > s.right + 30) return;
+    dragging = true;
+    startX = p.x; startY = p.y;
+    blade.style.display = 'block';
+    blade.style.left = p.x + 'px'; blade.style.top = p.y + 'px';
+    board.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  board.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var p = boardPos(e);
+    blade.style.left = p.x + 'px'; blade.style.top = p.y + 'px';
+    line.setAttribute('x1', startX); line.setAttribute('y1', startY);
+    line.setAttribute('x2', p.x); line.setAttribute('y2', p.y);
+    line.style.opacity = '1';
+    var now = Date.now();
+    if(now - lastSwipe > 70){ lastSwipe = now; swipeSound(); }
+  });
+  function endCut(e){
+    if(!dragging) return;
+    dragging = false;
+    blade.style.display = 'none';
+    line.style.opacity = '0';
+    var p = boardPos(e);
+    var dx = p.x - startX, dy = p.y - startY;
+    var len = Math.hypot(dx, dy);
+    var s = soapRect();
+    // 横向跨度：线段与肥皂的 x 重叠占比
+    var segL = Math.min(startX, p.x), segR = Math.max(startX, p.x);
+    var overlap = Math.min(segR, s.right) - Math.max(segL, s.left);
+    var angle = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI);
+    var straight = angle < 12 || angle > 168;
+    if(len < 60 || overlap < SOAP_W * 0.55){
+      showToast('没切到肥皂 😅', 800); return;
+    }
+    var cutY = Math.max(s.top + 6, Math.min((startY + p.y) / 2, s.bottom - 6));
+    var sliceH = s.bottom - cutY;
+    if(sliceH < 14){ showToast('太薄啦，往下一点切 ✂️', 900); return; }
+    // 生成掉落的肥皂片
+    var piece = document.createElement('div');
+    piece.className = 'slice';
+    piece.style.left = s.left + 'px';
+    piece.style.top = cutY + 'px';
+    piece.style.width = SOAP_W + 'px';
+    piece.style.height = sliceH + 'px';
+    piece.style.setProperty('--rot', (Math.random() * 24 - 12) + 'deg');
+    board.appendChild(piece);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ piece.classList.add('falling'); }); });
+    setTimeout(function(){ piece.remove(); }, 650);
+    soapH -= sliceH;
+    soap.style.height = soapH + 'px';
+    count++;
+    var isPerfect = straight && overlap >= SOAP_W * 0.85;
+    if(isPerfect){ perfect++; score += 15; showToast('✨ 完美！+15'); chime([880, 1318]); }
+    else { score += 10; showToast(straight ? '切得好！+10' : '切下来啦 +10'); popSound(); }
+    countEl.textContent = count;
+    perfectEl.textContent = perfect;
+    scoreEl.textContent = score;
+    if(soapH < 26){
+      setTimeout(function(){
+        document.getElementById('finalCount').textContent = count;
+        document.getElementById('finalPerfect').textContent = perfect;
+        document.getElementById('finalScore').textContent = score;
+        done.hidden = false;
+        chime([523, 659, 784, 1046]);
+      }, 500);
+    }
+  }
+  board.addEventListener('pointerup', endCut);
+  board.addEventListener('pointercancel', function(){ dragging = false; blade.style.display='none'; line.style.opacity='0'; });
+  function reset(){
+    soapH = SOAP_H; count = 0; perfect = 0; score = 0;
+    soap.style.height = SOAP_H + 'px';
+    countEl.textContent = '0'; perfectEl.textContent = '0'; scoreEl.textContent = '0';
+    done.hidden = true;
+    document.querySelectorAll('.slice').forEach(function(el){ el.remove(); });
+  }
+  document.getElementById('restart').addEventListener('click', reset);
+  document.getElementById('again').addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>

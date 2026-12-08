@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>整理冰箱 · 竖屏小游戏</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0b1c2c;color:#fff;min-height:100vh;display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px;min-height:100vh;background:linear-gradient(180deg,#123043 0%,#0b1c2c 100%);padding:14px 14px 28px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.back{color:#8fd8ff;text-decoration:none;font-size:15px}
+h1{margin:0;font-size:22px;text-align:center}
+h1 span{font-size:15px;color:#7fb3cc;display:block;margin-top:2px}
+.sub{text-align:center;color:#a9cfe3;font-size:13px;margin:2px 0 12px;line-height:1.5}
+.hud{display:flex;gap:8px;margin-bottom:10px}
+.pill{flex:1;background:#16374a;border:1px solid #2a5a75;border-radius:12px;padding:8px 10px;text-align:center}
+.pill .k{font-size:12px;color:#7fb3cc}
+.pill .v{font-size:20px;font-weight:700;color:#d8f1ff}
+.meter{height:16px;background:#0a1826;border:1px solid #2a5a75;border-radius:20px;overflow:hidden;margin-bottom:12px}
+.meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#7ee787);border-radius:20px;transition:width .3s}
+/* 冰箱 */
+.fridge{background:linear-gradient(180deg,#dfe9ef,#b9cdd8);border-radius:18px;padding:12px;border:4px solid #7fa3b5;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.zone{background:rgba(255,255,255,.55);border:2px dashed #7fa3b5;border-radius:12px;min-height:86px;padding:8px 8px 6px;margin-bottom:10px;position:relative;transition:background .15s,border-color .15s}
+.zone:last-child{margin-bottom:0}
+.zone .label{font-size:13px;font-weight:700;color:#274b5e;display:flex;justify-content:space-between;align-items:center}
+.zone .label .count{font-size:12px;color:#5b8296;font-weight:400}
+.zone .slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:44px}
+.zone.hot{background:#cdeffd;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.35)}
+.zone.hint{border-color:#f5b301;background:#fff3c4;animation:hintBlink .5s ease 3}
+@keyframes hintBlink{50%{box-shadow:0 0 0 4px rgba(245,179,1,.5)}}
+.zone.wrong{animation:shake .35s ease}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+/* 食物 */
+.item{width:56px;height:56px;border-radius:14px;background:#fff;border:2px solid #cfe3ee;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 3px 8px rgba(0,0,0,.18);position:relative;transition:transform .15s}
+.item .e{font-size:26px;line-height:1}
+.item .n{font-size:11px;color:#274b5e;margin-top:2px;white-space:nowrap}
+.item.placed{width:50px;height:50px;cursor:default;animation:popIn .3s ease}
+.item.placed .e{font-size:22px}
+.item.placed .n{font-size:10px}
+@keyframes popIn{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.item.dragging{position:fixed;z-index:60;pointer-events:none;transform:scale(1.18) rotate(4deg);box-shadow:0 12px 24px rgba(0,0,0,.4);margin:0}
+.item.shake{animation:shake .35s ease}
+/* 杂物堆 */
+.pile-title{margin:14px 2px 8px;font-size:14px;color:#a9cfe3}
+.pile-title b{color:#fff}
+.pile{background:#16374a;border:2px dashed #2a5a75;border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:132px}
+.pile.empty::after{content:"🎉 全部放好啦！";color:#7ee787;font-size:15px;align-self:center}
+.btns{display:flex;gap:10px;margin-top:14px}
+button{flex:1;border:none;border-radius:12px;padding:13px 0;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-shuffle{background:#0e7490;color:#fff}
+.btn-hint{background:#16374a;color:#8fd8ff;border:1px solid #2a5a75}
+.tip{text-align:center;color:#7fa8bd;font-size:12px;margin-top:12px;line-height:1.7}
+.tip b{color:#8fd8ff}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.overlay.show{display:flex}
+.card{background:#123043;border:2px solid #38bdf8;border-radius:20px;padding:28px 24px;text-align:center;max-width:340px;width:100%;animation:cardIn .4s ease}
+@keyframes cardIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.card h2{font-size:28px;margin:0 0 6px}
+.card p{color:#a9cfe3;font-size:15px;line-height:1.7;margin:6px 0}
+.card .big{font-size:20px;color:#d8f1ff;font-weight:700}
+.card button{margin-top:14px;width:100%;background:#38bdf8;color:#06283a}
+.confetti{position:fixed;top:-12px;width:10px;height:16px;z-index:99;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.9}}
+.float-score{position:fixed;z-index:70;color:#7ee787;font-weight:800;font-size:22px;pointer-events:none;animation:floatUp .9s ease-out forwards;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+@keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-46px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="index.html">‹ 返回</a>
+    <h1>🧊 整理冰箱<span>把食物放回正确的位置！</span></h1>
+    <span style="width:44px"></span>
+  </div>
+  <p class="sub">拖动下面的食物，放到对应的冰箱区域<br>放对 +10 分，放错会弹回来哦</p>
+  <div class="hud">
+    <div class="pill"><div class="k">整齐度</div><div class="v" id="pct">0%</div></div>
+    <div class="pill"><div class="k">得分</div><div class="v" id="score">0</div></div>
+    <div class="pill"><div class="k">用时</div><div class="v" id="timer">00:00</div></div>
+  </div>
+  <div class="meter"><i id="meterFill"></i></div>
+
+  <div class="fridge" id="fridge">
+    <div class="zone" data-zone="cold">
+      <div class="label">🧊 冷藏区 <span class="count">牛奶 · 芝士 · 鸡蛋 · 蛋糕</span></div>
+      <div class="slots"></div>
+    </div>
+    <div class="zone" data-zone="frozen">
+      <div class="label">❄️ 冷冻区 <span class="count">鸡腿 · 冰淇淋 · 鱼</span></div>
+      <div class="slots"></div>
+    </div>
+    <div class="zone" data-zone="veg">
+      <div class="label">🥬 果蔬区 <span class="count">苹果 · 生菜 · 胡萝卜</span></div>
+      <div class="slots"></div>
+    </div>
+    <div class="zone" data-zone="drink">
+      <div class="label">🥤 饮料区 <span class="count">可乐 · 啤酒</span></div>
+      <div class="slots"></div>
+    </div>
+  </div>
+
+  <div class="pile-title">🛒 杂物堆 · <b>还有 <span id="leftCount">12</span> 样没放好</b></div>
+  <div class="pile" id="pile"></div>
+
+  <div class="btns">
+    <button class="btn-shuffle" id="btnShuffle">🔀 重新打乱</button>
+    <button class="btn-hint" id="btnHint">💡 提示</button>
+  </div>
+  <p class="tip">💡 冷藏放奶蛋，冷冻放肉和冰淇淋<br>果蔬放蔬果，饮料放喝的 —— 点 <b>提示</b> 会闪一下正确区域</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2>🎉 冰箱整齐了！</h2>
+    <p class="big">🧊 整整齐齐，看着真舒服</p>
+    <p>得分 <b id="finalScore">0</b> 分<br>用时 <b id="finalTime">--:--</b></p>
+    <button id="btnAgain">再整理一次</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var FOODS=[
+    {e:'🥛',n:'牛奶',z:'cold'},
+    {e:'🍎',n:'苹果',z:'veg'},
+    {e:'🥬',n:'生菜',z:'veg'},
+    {e:'🍗',n:'鸡腿',z:'frozen'},
+    {e:'🧀',n:'芝士',z:'cold'},
+    {e:'🥚',n:'鸡蛋',z:'cold'},
+    {e:'🍰',n:'蛋糕',z:'cold'},
+    {e:'🥤',n:'可乐',z:'drink'},
+    {e:'🍦',n:'冰淇淋',z:'frozen'},
+    {e:'🥕',n:'胡萝卜',z:'veg'},
+    {e:'🍺',n:'啤酒',z:'drink'},
+    {e:'🐟',n:'鱼',z:'frozen'}
+  ];
+  var pile=document.getElementById('pile'),
+      overlay=document.getElementById('overlay'),
+      pctEl=document.getElementById('pct'),
+      scoreEl=document.getElementById('score'),
+      timerEl=document.getElementById('timer'),
+      meterFill=document.getElementById('meterFill'),
+      leftEl=document.getElementById('leftCount');
+
+  var placed=0, score=0, started=false, finished=false, startTs=0, timerInt=null, soundOn=true;
+  var dragEl=null, dragOffsetX=0, dragOffsetY=0, dragZone=null, lastZone=null;
+
+  /* ---------- 音效 ---------- */
+  var AC=null;
+  function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(AC && AC.state==='suspended') AC.resume(); return AC; }
+  function tone(freq,dur,type,vol,when){
+    if(!soundOn) return; var c=ac(); if(!c) return;
+    var t=c.currentTime+(when||0);
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.05);
+  }
+  function popSound(){ tone(520,0.12,'sine',0.25); tone(880,0.18,'sine',0.22,0.06); }
+  function buzzSound(){ tone(140,0.25,'sawtooth',0.14); tone(110,0.25,'sawtooth',0.12,0.02); }
+  function fanfare(){ [523.25,659.25,783.99,1046.5,1318.5].forEach(function(f,i){ tone(f,0.4,'triangle',0.22,i*0.11); }); }
+
+  /* ---------- 生成 ---------- */
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+  function build(){
+    pile.innerHTML=''; placed=0; score=0; finished=false; started=false;
+    clearInterval(timerInt); timerInt=null; timerEl.textContent='00:00';
+    scoreEl.textContent='0'; pctEl.textContent='0%'; meterFill.style.width='0%';
+    leftEl.textContent=FOODS.length; pile.classList.remove('empty');
+    overlay.classList.remove('show');
+    document.querySelectorAll('.zone .slots').forEach(function(s){ s.innerHTML=''; });
+    shuffle(FOODS.slice()).forEach(function(f){
+      var d=document.createElement('div'); d.className='item';
+      d.dataset.zone=f.z;
+      d.innerHTML='<div class="e">'+f.e+'</div><div class="n">'+f.n+'</div>';
+      pile.appendChild(d);
+    });
+    updateHud();
+  }
+
+  function fmt(s){ var m=Math.floor(s/60), ss=s%60; return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss; }
+  function startTimer(){ if(started) return; started=true; startTs=Date.now();
+    timerInt=setInterval(function(){ timerEl.textContent=fmt(Math.floor((Date.now()-startTs)/1000)); },500); }
+
+  function updateHud(){
+    leftEl.textContent=FOODS.length-placed;
+    var p=Math.round(placed/FOODS.length*100);
+    pctEl.textContent=p+'%'; meterFill.style.width=p+'%';
+    scoreEl.textContent=score;
+    if(placed===FOODS.length) pile.classList.add('empty');
+  }
+
+  function zoneAt(x,y){
+    var zs=document.querySelectorAll('.zone');
+    for(var i=0;i<zs.length;i++){
+      var r=zs[i].getBoundingClientRect();
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom) return zs[i];
+    }
+    return null;
+  }
+
+  function floatScore(x,y,txt){
+    var s=document.createElement('div'); s.className='float-score'; s.textContent=txt;
+    s.style.left=(x-14)+'px'; s.style.top=(y-14)+'px';
+    document.body.appendChild(s); setTimeout(function(){ s.remove(); },950);
+  }
+
+  function confetti(){
+    var colors=['#38bdf8','#7ee787','#ff6b81','#f5b301','#c084fc'];
+    for(var i=0;i<60;i++){
+      var c=document.createElement('div'); c.className='confetti';
+      c.style.left=(Math.random()*100)+'vw';
+      c.style.background=colors[i%colors.length];
+      c.style.animationDuration=(1.8+Math.random()*1.6)+'s';
+      c.style.animationDelay=(Math.random()*0.6)+'s';
+      document.body.appendChild(c);
+      setTimeout(function(el){ el.remove(); },4200,c);
+    }
+  }
+
+  function finish(){
+    finished=true; clearInterval(timerInt);
+    document.getElementById('finalScore').textContent=score;
+    document.getElementById('finalTime').textContent=fmt(Math.floor((Date.now()-startTs)/1000));
+    fanfare(); confetti();
+    if(navigator.vibrate) navigator.vibrate([40,40,40]);
+    setTimeout(function(){ overlay.classList.add('show'); },450);
+  }
+
+  /* ---------- 拖拽（pointer 事件，触屏+鼠标通用） ---------- */
+  pile.addEventListener('pointerdown', function(e){
+    var item=e.target.closest('.item');
+    if(!item||finished) return;
+    e.preventDefault(); ac(); startTimer();
+    dragEl=item;
+    var r=item.getBoundingClientRect();
+    dragOffsetX=e.clientX-r.left; dragOffsetY=e.clientY-r.top;
+    item.classList.add('dragging');
+    item.style.width=r.width+'px'; item.style.height=r.height+'px';
+    item.style.left=(e.clientX-dragOffsetX)+'px'; item.style.top=(e.clientY-dragOffsetY)+'px';
+    document.body.appendChild(item);
+  });
+
+  window.addEventListener('pointermove', function(e){
+    if(!dragEl) return;
+    dragEl.style.left=(e.clientX-dragOffsetX)+'px';
+    dragEl.style.top=(e.clientY-dragOffsetY)+'px';
+    var z=zoneAt(e.clientX,e.clientY);
+    if(z!==lastZone){
+      if(lastZone) lastZone.classList.remove('hot');
+      if(z) z.classList.add('hot');
+      lastZone=z;
+    }
+  }, {passive:true});
+
+  window.addEventListener('pointerup', function(e){
+    if(!dragEl) return;
+    var item=dragEl; dragEl=null;
+    if(lastZone){ lastZone.classList.remove('hot'); lastZone=null; }
+    var z=zoneAt(e.clientX,e.clientY);
+    if(z && z.dataset.zone===item.dataset.zone){
+      /* 放对了 */
+      item.classList.remove('dragging');
+      item.style.cssText='';
+      item.classList.add('placed');
+      z.querySelector('.slots').appendChild(item);
+      placed++; score+=10; updateHud(); popSound(); floatScore(e.clientX,e.clientY,'+10');
+      if(navigator.vibrate) navigator.vibrate(15);
+      if(placed===FOODS.length) finish();
+    } else {
+      /* 放错了：抖动 + 嗡鸣，弹回杂物堆 */
+      if(z){ z.classList.add('wrong'); setTimeout(function(){ z.classList.remove('wrong'); },400); }
+      buzzSound();
+      if(navigator.vibrate) navigator.vibrate(60);
+      item.classList.remove('dragging');
+      item.style.cssText='';
+      item.classList.add('shake');
+      pile.appendChild(item);
+      setTimeout(function(){ item.classList.remove('shake'); },400);
+    }
+  });
+  window.addEventListener('pointercancel', function(){
+    if(!dragEl) return;
+    var item=dragEl; dragEl=null;
+    if(lastZone){ lastZone.classList.remove('hot'); lastZone=null; }
+    item.classList.remove('dragging'); item.style.cssText='';
+    pile.appendChild(item);
+  });
+
+  document.getElementById('btnShuffle').addEventListener('click', function(){ ac(); build(); });
+  document.getElementById('btnAgain').addEventListener('click', function(){ build(); });
+  document.getElementById('btnHint').addEventListener('click', function(){
+    ac();
+    var left=document.querySelectorAll('#pile .item');
+    if(!left.length) return;
+    var f=left[Math.floor(Math.random()*left.length)];
+    var z=document.querySelector('.zone[data-zone="'+f.dataset.zone+'"]');
+    if(!z) return;
+    z.classList.remove('hint'); void z.offsetWidth; z.classList.add('hint');
+    setTimeout(function(){ z.classList.remove('hint'); },1600);
+  });
+
+  build();
+})();
+</script>
+</body>
+</html>
